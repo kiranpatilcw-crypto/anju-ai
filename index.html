@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anju AI - मुंबईची बिंदास असिस्टंट</title>
+    <style>
+        :root { --primary: #4b90ff; --bg: #0e0e10; }
+        body { background: var(--bg); color: white; font-family: 'Poppins', sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* Gemini Style Header */
+        header { padding: 20px; text-align: center; font-size: 24px; font-weight: bold; background: rgba(255,255,255,0.05); }
+
+        /* Animated Anju Avatar */
+        .avatar-container { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .anju-avatar { 
+            width: 150px; height: 150px; border-radius: 50%; 
+            border: 4px solid var(--primary); 
+            box-shadow: 0 0 30px rgba(75, 144, 255, 0.5);
+            transition: transform 0.3s;
+        }
+        .speaking { animation: pulse 0.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* Chat History */
+        #chat-box { width: 90%; max-width: 600px; height: 200px; overflow-y: auto; padding: 10px; margin-bottom: 20px; font-size: 14px; border-left: 2px solid var(--primary); }
+        
+        /* Input Area - Gemini Style */
+        .input-box { width: 90%; max-width: 600px; background: #1e1e20; border-radius: 50px; padding: 10px 20px; display: flex; align-items: center; margin-bottom: 30px; }
+        input { flex: 1; background: transparent; border: none; color: white; outline: none; font-size: 16px; }
+        button { background: none; border: none; cursor: pointer; font-size: 20px; margin-left: 10px; }
+    </style>
+</head>
+<body>
+
+<header>अंजु AI 🕶️</header>
+
+<div class="avatar-container">
+    <img src="https://cdn.pixabay.com/animation/2023/05/02/09/11/09-11-03-366_512.gif" class="anju-avatar" id="avatar">
+    <div id="chat-box">
+        <p style="color: #888;">काय बोलतोय शेट? काहीतरी विचार की...</p>
+    </div>
+    
+    <div class="input-box">
+        <input type="text" id="user-input" placeholder="अंजुला काहीतरी विचार...">
+        <button onclick="startVoice()">🎤</button>
+        <button onclick="askAnju()">🚀</button>
+    </div>
+</div>
+
+<script>
+    const API_KEY = "तुझी_GEMINI_API_KEY_इथे_टाक";
+
+    // १. बोलण्यासाठी (Text to Speech)
+    function speak(text) {
+        const msg = new SpeechSynthesisUtterance(text);
+        msg.lang = 'mr-IN';
+        const avatar = document.getElementById('avatar');
+        avatar.classList.add('speaking');
+        msg.onend = () => avatar.classList.remove('speaking');
+        window.speechSynthesis.speak(msg);
+    }
+
+    // २. ऐकण्यासाठी (Voice to Text)
+    function startVoice() {
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = 'mr-IN';
+        recognition.start();
+        recognition.onresult = (event) => {
+            document.getElementById('user-input').value = event.results[0][0].transcript;
+            askAnju();
+        };
+    }
+
+    // ३. एआय रिस्पॉन्स
+    async function askAnju() {
+        const input = document.getElementById('user-input').value;
+        if (!input) return;
+
+        const box = document.getElementById('chat-box');
+        box.innerHTML += `<p><b>तू:</b> ${input}</p>`;
+        document.getElementById('user-input').value = "";
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: `तू मुंबईची बिंदास मुलगी 'अंजु' आहेस. एकदम राडा आणि टपोरी मराठी भाषेत उत्तर दे. प्रश्न: ${input}` }] }]
+            })
+        });
+
+        const data = await response.json();
+        const reply = data.candidates[0].content.parts[0].text;
+        
+        box.innerHTML += `<p style="color: #4b90ff;"><b>अंजु:</b> ${reply}</p>`;
+        box.scrollTop = box.scrollHeight;
+        speak(reply);
+    }
+</script>
+
+</body>
+</html>
